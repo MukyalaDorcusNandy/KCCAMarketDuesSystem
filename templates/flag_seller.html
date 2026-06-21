@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>KCCA | Flag Seller</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; }
+
+        .sidebar {
+            width: 250px; min-height: 100vh; background: #1a3a5c;
+            position: fixed; top: 0; left: 0; display: flex; flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1); text-align: center;
+        }
+        .sidebar-header h2 { font-size: 16px; color: white; }
+        .sidebar-header p { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+        .nav-label {
+            font-size: 10px; color: rgba(255,255,255,0.4);
+            padding: 10px 20px 5px; text-transform: uppercase;
+        }
+        .sidebar nav a {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 20px; color: rgba(255,255,255,0.8);
+            text-decoration: none; font-size: 14px;
+        }
+        .sidebar nav a:hover { background: rgba(255,255,255,0.1); color: white; }
+        .sidebar-footer {
+            padding: 15px 20px; margin-top: auto;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 12px; color: rgba(255,255,255,0.5);
+        }
+
+        .main { margin-left: 250px; flex: 1; }
+        .topbar {
+            background: white; padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+        .topbar h1 { font-size: 20px; color: #1a3a5c; }
+        .btn-logout {
+            background: #ff4444; color: white; border: none;
+            padding: 7px 16px; border-radius: 6px; text-decoration: none;
+        }
+
+        .content { padding: 30px; }
+
+        .alert {
+            padding: 12px 16px; border-radius: 8px;
+            margin-bottom: 20px; font-size: 14px;
+        }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-danger  { background: #f8d7da; color: #721c24; }
+
+        .form-card {
+            background: white; border-radius: 10px;
+            padding: 30px; max-width: 700px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .form-card h3 {
+            font-size: 16px; color: #dc3545;
+            margin-bottom: 8px;
+        }
+        .form-card p {
+            font-size: 13px; color: #888;
+            margin-bottom: 20px; padding-bottom: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .form-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 13px; font-weight: bold; color: #444; }
+        .form-group input, .form-group select {
+            padding: 10px 14px; border: 1px solid #ddd;
+            border-radius: 6px; font-size: 14px; outline: none;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: #dc3545; }
+
+        .form-actions { margin-top: 25px; display: flex; gap: 12px; }
+        .btn {
+            padding: 10px 24px; border-radius: 6px; font-size: 14px;
+            cursor: pointer; border: none; text-decoration: none; font-weight: bold;
+        }
+        .btn-warning  { background: #fd7e14; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn:hover { opacity: 0.85; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>🏛️ KCCA Market Dues</h2>
+        <p>Revenue Collection System</p>
+    </div>
+    <nav>
+        <div class="nav-label">Main Menu</div>
+        <a href="/dashboard">📊 Dashboard</a>
+        <div class="nav-label">Collections</div>
+        <a href="/search_seller">🔍 Search Seller</a>
+        <a href="/record_payment">💰 Record Payment</a>
+        <a href="/receipts">🧾 View Receipts</a>
+    </nav>
+    <div class="sidebar-footer">KCCA &copy; 2026</div>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <h1>🚩 Flag Seller for Registration</h1>
+        <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+
+    <div class="content">
+
+        {% if success %}
+        <div class="alert alert-success">{{ success }}</div>
+        {% endif %}
+        {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+
+        <div class="form-card">
+            <h3>Flag Unregistered Seller</h3>
+            <p>
+                Fill in the seller's details below. This will be sent to the 
+                Admin for approval before payment can be recorded.
+            </p>
+            <form method="POST">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" name="full_name" 
+                               placeholder="e.g. Sarah Namukasa" required>
+                    </div>
+                    <div class="form-group">
+                        <label>NIN (National ID)</label>
+                        <input type="text" name="nin" 
+                               placeholder="e.g. CM9300045678XXXX" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="text" name="phone" 
+                               placeholder="e.g. 0784567890">
+                    </div>
+                    <div class="form-group">
+                        <label>Stall Number</label>
+                        <input type="text" name="stall_number" 
+                               placeholder="e.g. D-010" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Market</label>
+                        <select name="market_id" required>
+                            <option value="">-- Select Market --</option>
+                            {% for m in markets %}
+                            <option value="{{ m.market_id }}">{{ m.market_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Goods Category</label>
+                        <select name="rate_id" id="rate_select" onchange="fillDues()" required>
+                            <option value="">-- Select Category --</option>
+                            {% for r in rates %}
+                            <option value="{{ r.rate_id }}" data-rate="{{ r.daily_rate }}">
+                                {{ r.category_name }} — UGX {{ "{:,.0f}".format(r.daily_rate) }}/day
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Daily Dues Amount (UGX)</label>
+                        <input type="number" name="dues_amount" id="dues_amount" placeholder="Auto-filled from category" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-warning">
+                        Submit for Admin Approval
+                    </button>
+                    <a href="/search_seller" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
+<script>
+function fillDues() {
+    const select = document.getElementById('rate_select');
+    const rate   = select.options[select.selectedIndex].dataset.rate;
+    if (rate) document.getElementById('dues_amount').value = rate;
+}
+</script>

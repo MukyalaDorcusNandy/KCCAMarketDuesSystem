@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KCCA | Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            display: flex;
+        }
+
+        .sidebar {
+            width: 250px;
+            min-height: 100vh;
+            background: #1a3a5c;
+            color: white;
+            position: fixed;
+            top: 0; left: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+        }
+
+        .sidebar-header h2 {
+            font-size: 16px;
+            color: white;
+        }
+
+        .sidebar-header p {
+            font-size: 11px;
+            color: rgba(255,255,255,0.6);
+            margin-top: 4px;
+        }
+
+        .sidebar nav {
+            flex: 1;
+            padding: 20px 0;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            color: rgba(255,255,255,0.4);
+            padding: 10px 20px 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-left: 3px solid #2e75b6;
+        }
+
+        .sidebar nav a span.icon {
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .sidebar-footer {
+            padding: 15px 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 12px;
+            color: rgba(255,255,255,0.5);
+        }
+
+        /* ── MAIN CONTENT ── */
+        .main {
+            margin-left: 250px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* ── TOPBAR ── */
+        .topbar {
+            background: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .topbar h1 {
+            font-size: 20px;
+            color: #1a3a5c;
+        }
+
+        .topbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 38px;
+            height: 38px;
+            background: #1a3a5c;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .user-info span {
+            font-size: 14px;
+            color: #444;
+        }
+
+        .user-info .role-badge {
+            background: #e8f0fe;
+            color: #1a3a5c;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .btn-logout {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 7px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn-logout:hover { background: #cc0000; }
+
+        /* ── CONTENT AREA ── */
+        .content {
+            padding: 30px;
+            flex: 1;
+        }
+
+        /* ── STAT CARDS ── */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-left: 4px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card.blue   { border-color: #2e75b6; }
+        .card.green  { border-color: #28a745; }
+        .card.orange { border-color: #fd7e14; }
+        .card.red    { border-color: #dc3545; }
+
+        .card-info h3 {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-info h2 {
+            font-size: 28px;
+            color: #1a3a5c;
+        }
+
+        .card-info p {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 4px;
+        }
+
+        .card-icon {
+            font-size: 36px;
+            opacity: 0.2;
+        }
+
+        /* ── TABLES ── */
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 20px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .section-header h3 {
+            font-size: 15px;
+            color: #1a3a5c;
+        }
+
+        .badge {
+            background: #dc3545;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .badge.green { background: #28a745; }
+        .badge.orange { background: #fd7e14; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #555;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f5f5f5;
+            color: #444;
+        }
+
+        tr:hover td { background: #fafafa; }
+
+        .status-paid {
+            background: #d4edda;
+            color: #155724;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-unpaid {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .btn {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            border: none;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary { background: #1a3a5c; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-warning { background: #fd7e14; color: white; }
+        .btn-danger  { background: #dc3545; color: white; }
+
+        .btn:hover { opacity: 0.85; }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>🏛️ KCCA Market Dues</h2>
+        <p>Revenue Collection System</p>
+    </div>
+
+    <nav>
+        <div class="nav-label">Main Menu</div>
+        <a href="/dashboard" class="active">
+            <span class="icon">📊</span> Dashboard
+        </a>
+
+        {% if session['role'] == 'Admin' %}
+        <div class="nav-label">Administration</div>
+        <a href="/sellers">
+            <span class="icon">👥</span> Manage Sellers
+        </a>
+        <a href="/pending">
+            <span class="icon">⏳</span> Pending Approvals
+            {% if pending > 0 %}
+            <span class="badge" style="margin-left:auto">{{ pending }}</span>
+            {% endif %}
+        </a>
+        <a href="/markets">
+            <span class="icon">🏪</span> Manage Markets
+        </a>
+        <a href="/dues_rates">
+            <span class="icon">💰</span> Dues Rates
+        </a>
+        <a href="/users">
+            <span class="icon">👤</span> Manage Users
+        </a>
+        <a href="/reports">
+            <span class="icon">📈</span> Reports
+        </a>
+        {% endif %}
+
+        {% if session['role'] == 'Tax Collector' %}
+        <div class="nav-label">Collections</div>
+        <a href="/search_seller">
+            <span class="icon">🔍</span> Search Seller
+        </a>
+        <a href="/record_payment">
+            <span class="icon">💰</span> Record Payment
+        </a>
+        <a href="/receipts">
+            <span class="icon">🧾</span> View Receipts
+        </a>
+        {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+        KCCA &copy; 2026
+    </div>
+</div>
+
+<!-- ── MAIN CONTENT ── -->
+<div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <h1>Dashboard</h1>
+        <div class="user-info">
+            <div class="user-avatar">
+                {{ session['full_name'][0] }}
+            </div>
+            <span>{{ session['full_name'] }}</span>
+            <span class="role-badge">{{ session['role'] }}</span>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+        <!-- STAT CARDS -->
+        <div class="cards">
+            <div class="card blue">
+                <div class="card-info">
+                    <h3>Total Sellers</h3>
+                    <h2>{{ total_sellers }}</h2>
+                    <p>Registered and approved</p>
+                </div>
+                <div class="card-icon">👥</div>
+            </div>
+            <div class="card green">
+                <div class="card-info">
+                    <h3>Today's Collections</h3>
+                    <h2>{{ "{:,.0f}".format(total_today) }}</h2>
+                    <p>UGX collected today</p>
+                </div>
+                <div class="card-icon">💰</div>
+            </div>
+            <div class="card orange">
+                <div class="card-info">
+                    <h3>Payments Today</h3>
+                    <h2>{{ payments_today }}</h2>
+                    <p>Transactions recorded</p>
+                </div>
+                <div class="card-icon">🧾</div>
+            </div>
+            <div class="card red">
+                <div class="card-info">
+                    <h3>Pending Approvals</h3>
+                    <h2>{{ pending }}</h2>
+                    <p>Awaiting Admin review</p>
+                </div>
+                <div class="card-icon">⏳</div>
+            </div>
+        </div>
+
+        
+        <div class="section">
+            <div class="section-header">
+                <h3>⚡ Quick Actions</h3>
+            </div>
+            {% if session['role'] == 'Admin' %}
+            <a href="/sellers" class="btn btn-primary">👥 Manage Sellers</a>
+            &nbsp;
+            <a href="/pending" class="btn btn-warning">⏳ Pending Approvals</a>
+            &nbsp;
+            <a href="/reports" class="btn btn-success">📈 Generate Reports</a>
+            {% endif %}
+            {% if session['role'] == 'Tax Collector' %}
+            <a href="/search_seller" class="btn btn-primary">🔍 Search Seller</a>
+            &nbsp;
+            <a href="/record_payment" class="btn btn-success">💰 Record Payment</a>
+            &nbsp;
+            <a href="/receipts" class="btn btn-warning">🧾 View Receipts</a>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

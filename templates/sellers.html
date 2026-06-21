@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>KCCA | Manage Sellers</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; }
+
+        .sidebar {
+            width: 250px; min-height: 100vh;
+            background: #1a3a5c; color: white;
+            position: fixed; top: 0; left: 0;
+            display: flex; flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+        }
+        .sidebar-header h2 { font-size: 16px; color: white; }
+        .sidebar-header p { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+        .nav-label {
+            font-size: 10px; color: rgba(255,255,255,0.4);
+            padding: 10px 20px 5px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .sidebar nav a {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 20px; color: rgba(255,255,255,0.8);
+            text-decoration: none; font-size: 14px; transition: all 0.2s;
+        }
+        .sidebar nav a:hover, .sidebar nav a.active {
+            background: rgba(255,255,255,0.1); color: white;
+            border-left: 3px solid #2e75b6;
+        }
+        .sidebar-footer {
+            padding: 15px 20px; margin-top: auto;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 12px; color: rgba(255,255,255,0.5);
+        }
+
+        .main { margin-left: 250px; flex: 1; display: flex; flex-direction: column; }
+        .topbar {
+            background: white; padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+        .topbar h1 { font-size: 20px; color: #1a3a5c; }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-avatar {
+            width: 38px; height: 38px; background: #1a3a5c;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; color: white; font-weight: bold;
+        }
+        .role-badge {
+            background: #e8f0fe; color: #1a3a5c;
+            padding: 3px 10px; border-radius: 20px;
+            font-size: 12px; font-weight: bold;
+        }
+        .btn-logout {
+            background: #ff4444; color: white; border: none;
+            padding: 7px 16px; border-radius: 6px;
+            font-size: 13px; cursor: pointer; text-decoration: none;
+        }
+
+        .content { padding: 30px; }
+
+        .page-actions {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 20px;
+        }
+        .page-actions h2 { color: #1a3a5c; font-size: 18px; }
+
+        .btn {
+            padding: 9px 18px; border-radius: 6px; font-size: 13px;
+            cursor: pointer; border: none; text-decoration: none;
+            display: inline-block; font-weight: bold;
+        }
+        .btn-primary { background: #1a3a5c; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger  { background: #dc3545; color: white; }
+        .btn:hover { opacity: 0.85; }
+
+        .btn-sm {
+            padding: 5px 10px; border-radius: 5px; font-size: 11px;
+            cursor: pointer; border: none; text-decoration: none;
+            display: inline-block; font-weight: bold; margin-right: 3px;
+        }
+        .btn-sm-primary { background: #1a3a5c; color: white; }
+        .btn-sm-danger  { background: #dc3545; color: white; }
+        .btn-sm-success { background: #28a745; color: white; }
+        .btn-sm:hover { opacity: 0.85; }
+
+        .section {
+            background: white; border-radius: 10px;
+            padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .search-bar { margin-bottom: 15px; }
+        .search-bar input {
+            padding: 9px 14px; border: 1px solid #ddd;
+            border-radius: 6px; font-size: 14px;
+            width: 300px; outline: none;
+        }
+        .search-bar input:focus { border-color: #1a3a5c; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th {
+            background: #f8f9fa; color: #555; padding: 10px 12px;
+            text-align: left; font-size: 11px; text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        td { padding: 10px 12px; border-bottom: 1px solid #f5f5f5; color: #444; }
+        tr:hover td { background: #fafafa; }
+
+        .status-approved {
+            background: #d4edda; color: #155724;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;
+        }
+        .status-pending {
+            background: #fff3cd; color: #856404;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;
+        }
+        .status-rejected {
+            background: #f8d7da; color: #721c24;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;
+        }
+
+        .summary-bar { display: flex; gap: 20px; margin-bottom: 20px; }
+        .summary-item {
+            background: white; border-radius: 8px;
+            padding: 15px 20px; flex: 1;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-left: 4px solid #2e75b6;
+            font-size: 13px; color: #555;
+        }
+        .summary-item strong {
+            display: block; font-size: 22px;
+            color: #1a3a5c; margin-bottom: 3px;
+        }
+
+        /* Edit Modal */
+        .modal-overlay {
+            display: none; position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 999;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: white; border-radius: 12px;
+            width: 520px; padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .modal h3 {
+            font-size: 16px; color: #1a3a5c; font-weight: bold;
+            margin-bottom: 20px; padding-bottom: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .modal-group { display: flex; flex-direction: column; gap: 5px; }
+        .modal-group.full { grid-column: span 2; }
+        .modal-group label { font-size: 12px; font-weight: bold; color: #555; text-transform: uppercase; }
+        .modal-group input {
+            padding: 9px 12px; border: 1.5px solid #e2e8f0;
+            border-radius: 7px; font-size: 13px; outline: none;
+        }
+        .modal-group input:focus { border-color: #1a3a5c; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-actions .btn { flex: 1; text-align: center; padding: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>🏛️ KCCA Market Dues</h2>
+        <p>Revenue Collection System</p>
+    </div>
+    <nav>
+        <div class="nav-label">Main Menu</div>
+        <a href="/dashboard">📊 Dashboard</a>
+        <div class="nav-label">Administration</div>
+        <a href="/sellers" class="active">👥 Manage Sellers</a>
+        <a href="/pending">⏳ Pending Approvals</a>
+        <a href="/markets">🏪 Manage Markets</a>
+        <a href="/dues_rates">💰 Dues Rates</a>
+        <a href="/users">👤 Manage Users</a>
+        <a href="/reports">📈 Reports</a>
+    </nav>
+    <div class="sidebar-footer">KCCA &copy; 2026</div>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <h1>Manage Sellers</h1>
+        <div class="user-info">
+            <div class="user-avatar">{{ session['full_name'][0] }}</div>
+            <span>{{ session['full_name'] }}</span>
+            <span class="role-badge">{{ session['role'] }}</span>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- SUMMARY -->
+        <div class="summary-bar">
+            <div class="summary-item">
+                <strong>{{ sellers|length }}</strong>
+                Total Sellers
+            </div>
+            <div class="summary-item" style="border-color:#28a745">
+                <strong>{{ sellers|selectattr('registration_status', 'equalto', 'Approved')|list|length }}</strong>
+                Approved
+            </div>
+            <div class="summary-item" style="border-color:#fd7e14">
+                <strong>{{ sellers|selectattr('registration_status', 'equalto', 'Pending')|list|length }}</strong>
+                Pending
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="page-actions">
+                <h2>👥 All Sellers</h2>
+                <a href="/add_seller" class="btn btn-success">+ Add New Seller</a>
+            </div>
+
+            <div class="search-bar">
+                <input type="text" id="searchInput"
+                       placeholder="🔍 Search by name, stall, market..."
+                       onkeyup="searchTable()">
+            </div>
+
+            <table id="sellersTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Full Name</th>
+                        <th>Stall No</th>
+                        <th>Market</th>
+                        <th>Goods Type</th>
+                        <th>Dues (UGX)</th>
+                        <th>Status</th>
+                        <th>Registered</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in sellers %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><strong>{{ s.full_name }}</strong></td>
+                        <td>{{ s.stall_number }}</td>
+                        <td>{{ s.market_zone }}</td>
+                        <td>{{ s.goods_type }}</td>
+                        <td>{{ "{:,.0f}".format(s.dues_amount) }}</td>
+                        <td>
+                            {% if s.registration_status == 'Approved' %}
+                            <span class="status-approved">Approved</span>
+                            {% elif s.registration_status == 'Pending' %}
+                            <span class="status-pending">⏳ Pending</span>
+                            {% else %}
+                            <span class="status-rejected">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ s.registered_at.strftime('%d %b %Y') }}</td>
+                        <td>
+                            <a class="btn-sm btn-sm-primary edit-btn"
+                               style="cursor:pointer"
+                               data-id="{{ s.seller_id }}"
+                               data-name="{{ s.full_name }}"
+                               data-nin="{{ s.nin }}"
+                               data-phone="{{ s.phone or '' }}"
+                               data-stall="{{ s.stall_number }}"
+                               data-dues="{{ s.dues_amount }}">
+                               Edit
+                            </a>
+                            {% if s.is_active %}
+                            <a href="/toggle_seller/{{ s.seller_id }}"
+                               class="btn-sm btn-sm-danger"
+                               onclick="return confirm('Deactivate {{ s.full_name }}?')">
+                               Deactivate
+                            </a>
+                            {% else %}
+                            <a href="/toggle_seller/{{ s.seller_id }}"
+                               class="btn-sm btn-sm-success"
+                               onclick="return confirm('Activate {{ s.full_name }}?')">
+                               Activate
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT SELLER MODAL -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <h3>Edit Seller</h3>
+        <form method="POST" action="/edit_seller">
+            <input type="hidden" name="seller_id" id="edit_seller_id">
+            <div class="modal-grid">
+                <div class="modal-group full">
+                    <label>Full Name</label>
+                    <input type="text" name="full_name" id="edit_full_name" required>
+                </div>
+                <div class="modal-group">
+                    <label>NIN</label>
+                    <input type="text" name="nin" id="edit_nin" required>
+                </div>
+                <div class="modal-group">
+                    <label>Phone</label>
+                    <input type="text" name="phone" id="edit_phone">
+                </div>
+                <div class="modal-group">
+                    <label>Stall Number</label>
+                    <input type="text" name="stall_number" id="edit_stall_number" required>
+                </div>
+                <div class="modal-group">
+                    <label>Daily Dues (UGX)</label>
+                    <input type="number" name="dues_amount" id="edit_dues_amount" required>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-success">Save Changes</button>
+                <button type="button" class="btn btn-danger" onclick="closeEdit()">✖ Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.getElementById('edit_seller_id').value    = this.dataset.id;
+        document.getElementById('edit_full_name').value    = this.dataset.name;
+        document.getElementById('edit_nin').value          = this.dataset.nin;
+        document.getElementById('edit_phone').value        = this.dataset.phone;
+        document.getElementById('edit_stall_number').value = this.dataset.stall;
+        document.getElementById('edit_dues_amount').value  = this.dataset.dues;
+        document.getElementById('editModal').classList.add('show');
+    });
+});
+
+function searchTable() {
+    const input = document.getElementById('searchInput').value.toLowerCase();
+    const rows  = document.querySelectorAll('#sellersTable tbody tr');
+    rows.forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(input) ? '' : 'none';
+    });
+}
+function closeEdit() {
+    document.getElementById('editModal').classList.remove('show');
+}
+document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeEdit();
+});
+</script>
+
+</body>
+</html>

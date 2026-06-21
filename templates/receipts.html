@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>KCCA | View Receipts</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; }
+
+        .sidebar {
+            width: 250px; min-height: 100vh; background: #1a3a5c;
+            position: fixed; top: 0; left: 0; display: flex; flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1); text-align: center;
+        }
+        .sidebar-header h2 { font-size: 16px; color: white; }
+        .sidebar-header p { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+        .nav-label {
+            font-size: 10px; color: rgba(255,255,255,0.4);
+            padding: 10px 20px 5px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .sidebar nav a {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 20px; color: rgba(255,255,255,0.8);
+            text-decoration: none; font-size: 14px; transition: all 0.2s;
+        }
+        .sidebar nav a:hover, .sidebar nav a.active {
+            background: rgba(255,255,255,0.1); color: white;
+            border-left: 3px solid #2e75b6;
+        }
+        .sidebar-footer {
+            padding: 15px 20px; margin-top: auto;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 12px; color: rgba(255,255,255,0.5);
+        }
+
+        .main { margin-left: 250px; flex: 1; display: flex; flex-direction: column; }
+        .topbar {
+            background: white; padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topbar h1 { font-size: 20px; color: #1a3a5c; }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-avatar {
+            width: 38px; height: 38px; background: #1a3a5c;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; color: white; font-weight: bold;
+        }
+        .role-badge {
+            background: #e8f0fe; color: #1a3a5c;
+            padding: 3px 10px; border-radius: 20px;
+            font-size: 12px; font-weight: bold;
+        }
+        .btn-logout {
+            background: #ff4444; color: white; border: none;
+            padding: 7px 16px; border-radius: 6px;
+            font-size: 13px; cursor: pointer; text-decoration: none;
+        }
+
+        .content { padding: 30px; flex: 1; }
+
+        /* Search bar */
+        .filter-bar {
+            background: white; border-radius: 10px;
+            padding: 16px 20px; margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .filter-bar label { font-size: 13px; font-weight: bold; color: #555; }
+        .filter-bar input {
+            padding: 8px 14px; border: 1px solid #ddd;
+            border-radius: 6px; font-size: 13px; outline: none; width: 260px;
+        }
+        .filter-bar input:focus { border-color: #1a3a5c; }
+        .btn {
+            padding: 8px 18px; border-radius: 6px; font-size: 13px;
+            cursor: pointer; border: none; text-decoration: none;
+            font-weight: bold; display: inline-block;
+        }
+        .btn-primary   { background: #1a3a5c; color: white; }
+        .btn-success   { background: #28a745; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn:hover { opacity: 0.85; }
+
+        /* Table */
+        .section {
+            background: white; border-radius: 10px;
+            padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .section-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 15px;
+            padding-bottom: 10px; border-bottom: 1px solid #f0f0f0;
+        }
+        .section-header h3 { font-size: 15px; color: #1a3a5c; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th {
+            background: #f8f9fa; color: #555; padding: 10px 12px;
+            text-align: left; font-size: 11px; text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        td { padding: 10px 12px; border-bottom: 1px solid #f5f5f5; color: #444; }
+        tr:hover td { background: #fafafa; }
+
+        .receipt-no {
+            background: #e8f4fd; color: #1a3a5c;
+            padding: 3px 10px; border-radius: 6px;
+            font-size: 12px; font-weight: bold; font-family: monospace;
+        }
+        .status-verified {
+            background: #d4edda; color: #155724;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;
+        }
+        .status-partial {
+            background: #fff3cd; color: #856404;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;
+        }
+        .status-flagged {
+            background: #f8d7da; color: #721c24;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: bold;
+        }
+
+        .empty-state {
+            text-align: center; padding: 50px; color: #aaa;
+        }
+        .empty-state h3 { margin-bottom: 8px; font-size: 16px; }
+
+        /* ── PRINT RECEIPT MODAL ── */
+        .modal-overlay {
+            display: none; position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 999;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.show { display: flex; }
+
+        .modal {
+            background: white; border-radius: 10px;
+            width: 420px; padding: 0;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        /* Receipt slip styles */
+        .receipt-slip {
+            padding: 30px;
+            font-family: 'Courier New', monospace;
+        }
+        .receipt-slip .r-header {
+            text-align: center; margin-bottom: 20px;
+            border-bottom: 2px dashed #ccc; padding-bottom: 15px;
+        }
+        .receipt-slip .r-header h2 {
+            font-size: 18px; color: #1a3a5c; margin-bottom: 4px;
+        }
+        .receipt-slip .r-header p {
+            font-size: 12px; color: #888;
+        }
+        .receipt-slip .r-number {
+            text-align: center; margin-bottom: 20px;
+            font-size: 16px; font-weight: bold;
+            color: #1a3a5c; letter-spacing: 2px;
+        }
+        .receipt-slip .r-row {
+            display: flex; justify-content: space-between;
+            padding: 5px 0; font-size: 13px;
+            border-bottom: 1px dotted #eee;
+        }
+        .receipt-slip .r-row label { color: #888; }
+        .receipt-slip .r-row span { font-weight: bold; color: #333; }
+        .receipt-slip .r-total {
+            margin-top: 15px; padding: 12px;
+            background: #1a3a5c; color: white;
+            border-radius: 6px; text-align: center;
+        }
+        .receipt-slip .r-total p { font-size: 12px; opacity: 0.8; }
+        .receipt-slip .r-total h2 { font-size: 22px; }
+        .receipt-slip .r-footer {
+            text-align: center; margin-top: 15px;
+            font-size: 11px; color: #aaa;
+            border-top: 2px dashed #ccc; padding-top: 12px;
+        }
+        .modal-actions {
+            display: flex; gap: 10px;
+            padding: 15px 30px; background: #f8f9fa;
+            border-top: 1px solid #eee;
+        }
+        .modal-actions .btn { flex: 1; text-align: center; padding: 10px; }
+
+        @media print {
+            body * { visibility: hidden; }
+            .receipt-slip, .receipt-slip * { visibility: visible; }
+            .receipt-slip { position: fixed; top: 0; left: 0; width: 100%; }
+            .modal-actions { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>🏛️ KCCA Market Dues</h2>
+        <p>Revenue Collection System</p>
+    </div>
+    <nav>
+        <div class="nav-label">Main Menu</div>
+        <a href="/dashboard">📊 Dashboard</a>
+        {% if session['role'] == 'Admin' %}
+        <div class="nav-label">Administration</div>
+        <a href="/sellers">👥 Manage Sellers</a>
+        <a href="/pending">⏳ Pending Approvals</a>
+        <a href="/users">👤 Manage Users</a>
+        <a href="/reports">📈 Reports</a>
+        {% endif %}
+        {% if session['role'] == 'Tax Collector' %}
+        <div class="nav-label">Collections</div>
+        <a href="/search_seller">🔍 Search Seller</a>
+        <a href="/record_payment">💰 Record Payment</a>
+        {% endif %}
+        <a href="/receipts" class="active">🧾 View Receipts</a>
+    </nav>
+    <div class="sidebar-footer">KCCA &copy; 2026</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="topbar">
+        <h1>🧾 View Receipts</h1>
+        <div class="user-info">
+            <div class="user-avatar">{{ session['full_name'][0] }}</div>
+            <span>{{ session['full_name'] }}</span>
+            <span class="role-badge">{{ session['role'] }}</span>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+    </div>
+
+    <div class="content">
+
+        <!-- SEARCH -->
+        <div class="filter-bar">
+            <label>🔍 Search:</label>
+            <input type="text" id="searchInput"
+                   placeholder="Receipt number, seller name, stall..."
+                   onkeyup="searchTable()">
+            <span style="font-size:12px; color:#aaa;">{{ receipts|length }} receipt(s) total</span>
+        </div>
+
+        <!-- RECEIPTS TABLE -->
+        <div class="section">
+            <div class="section-header">
+                <h3>🧾 All Receipts</h3>
+            </div>
+
+            {% if receipts %}
+            <table id="receiptsTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Receipt No</th>
+                        <th>Seller Name</th>
+                        <th>Stall No</th>
+                        <th>Zone</th>
+                        <th>Amount (UGX)</th>
+                        <th>Pay Status</th>
+                        <th>Date</th>
+                        <th>Issued By</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in receipts %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><span class="receipt-no">{{ r.receipt_number }}</span></td>
+                        <td><strong>{{ r.seller_name }}</strong></td>
+                        <td>{{ r.stall_number }}</td>
+                        <td>{{ r.market_zone }}</td>
+                        <td>{{ "{:,.0f}".format(r.amount) }}</td>
+                        <td>
+                            {% if r.payment_status == 'Verified' %}
+                            <span class="status-verified">Verified</span>
+                            {% elif r.payment_status == 'Partial' %}
+                            <span class="status-partial">Partial</span>
+                            {% else %}
+                            <span class="status-flagged">Flagged</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.payment_date }}</td>
+                        <td>{{ r.issued_by }}</td>
+                        <td>
+                            <button class="btn btn-primary print-btn"
+                                data-number="{{ r.receipt_number }}"
+                                data-seller="{{ r.seller_name }}"
+                                data-stall="{{ r.stall_number }}"
+                                data-zone="{{ r.market_zone }}"
+                                data-amount="{{ '{:,.0f}'.format(r.amount) }}"
+                                data-date="{{ r.payment_date }}"
+                                data-status="{{ r.payment_status }}"
+                                data-issued="{{ r.issued_by }}">
+                                Print
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <h3>No receipts found</h3>
+                <p>Receipts will appear here after payments are recorded.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ── PRINT RECEIPT MODAL ── -->
+<div class="modal-overlay" id="receiptModal">
+    <div class="modal">
+        <div class="receipt-slip" id="receiptSlip">
+            <div class="r-header">
+                <h2>🏛️ KCCA Market Dues</h2>
+                <p>Kampala Capital City Authority</p>
+                <p>Official Payment Receipt</p>
+            </div>
+            <div class="r-number" id="rNumber"></div>
+            <div class="r-row">
+                <label>Seller Name</label>
+                <span id="rSeller"></span>
+            </div>
+            <div class="r-row">
+                <label>Stall Number</label>
+                <span id="rStall"></span>
+            </div>
+            <div class="r-row">
+                <label>Market Zone</label>
+                <span id="rZone"></span>
+            </div>
+            <div class="r-row">
+                <label>Payment Date</label>
+                <span id="rDate"></span>
+            </div>
+            <div class="r-row">
+                <label>Payment Status</label>
+                <span id="rStatus"></span>
+            </div>
+            <div class="r-row">
+                <label>Issued By</label>
+                <span id="rIssued"></span>
+            </div>
+            <div class="r-total">
+                <p>Amount Paid</p>
+                <h2>UGX <span id="rAmount"></span></h2>
+            </div>
+            <div class="r-footer">
+                Thank you for your payment.<br>
+                Keep this receipt as proof of payment.<br>
+                KCCA Market Dues Collection System &copy; 2026
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-success" onclick="window.print()">🖨️ Print Receipt</button>
+            <button class="btn btn-secondary" onclick="closeModal()">✖ Close</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('.print-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.getElementById('rNumber').textContent = this.dataset.number;
+        document.getElementById('rSeller').textContent = this.dataset.seller;
+        document.getElementById('rStall').textContent  = this.dataset.stall;
+        document.getElementById('rZone').textContent   = this.dataset.zone;
+        document.getElementById('rAmount').textContent = this.dataset.amount;
+        document.getElementById('rDate').textContent   = this.dataset.date;
+        document.getElementById('rStatus').textContent = this.dataset.status;
+        document.getElementById('rIssued').textContent = this.dataset.issued;
+        document.getElementById('receiptModal').classList.add('show');
+    });
+});
+
+function closeModal() {
+    document.getElementById('receiptModal').classList.remove('show');
+}
+
+document.getElementById('receiptModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+
+function searchTable() {
+    const input = document.getElementById('searchInput').value.toLowerCase();
+    const rows  = document.querySelectorAll('#receiptsTable tbody tr');
+    rows.forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(input) ? '' : 'none';
+    });
+}
+</script>
+
+</body>
+</html>

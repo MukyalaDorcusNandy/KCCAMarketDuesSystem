@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>KCCA | Manage Dues Rates</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', Arial, sans-serif; background: #f0f2f5; display: flex; }
+
+        .sidebar {
+            width: 250px; min-height: 100vh; background: #1a3a5c;
+            position: fixed; top: 0; left: 0; display: flex; flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1); text-align: center;
+        }
+        .sidebar-header h2 { font-size: 16px; color: white; font-weight: 700; }
+        .sidebar-header p  { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 4px; }
+        .nav-label {
+            font-size: 10px; color: rgba(255,255,255,0.4);
+            padding: 10px 20px 5px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .sidebar nav a {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 20px; color: rgba(255,255,255,0.8);
+            text-decoration: none; font-size: 14px; transition: all 0.2s;
+        }
+        .sidebar nav a:hover, .sidebar nav a.active {
+            background: rgba(255,255,255,0.1); color: white;
+            border-left: 3px solid #2e75b6;
+        }
+        .sidebar-footer {
+            padding: 15px 20px; margin-top: auto;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 12px; color: rgba(255,255,255,0.4);
+        }
+
+        .main { margin-left: 250px; flex: 1; display: flex; flex-direction: column; }
+        .topbar {
+            background: white; padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .topbar h1 { font-size: 20px; color: #1a3a5c; font-weight: 700; }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .user-avatar {
+            width: 38px; height: 38px; background: #1a3a5c;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; color: white; font-weight: 700;
+        }
+        .role-badge {
+            background: #e8f0fe; color: #1a3a5c;
+            padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+        }
+        .btn-logout {
+            background: #ff4444; color: white; border: none;
+            padding: 7px 16px; border-radius: 6px; font-size: 13px;
+            cursor: pointer; text-decoration: none;
+        }
+
+        .content { padding: 30px; flex: 1; }
+
+        .alert {
+            padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;
+        }
+        .alert-success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .alert-danger  { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+
+        .two-col { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+
+        .section {
+            background: white; border-radius: 12px;
+            padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .section-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 18px;
+            padding-bottom: 12px; border-bottom: 1px solid #f0f0f0;
+        }
+        .section-header h3 { font-size: 15px; color: #1a3a5c; font-weight: 700; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th {
+            background: #f8f9fa; color: #555; padding: 10px 12px;
+            text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        td { padding: 11px 12px; border-bottom: 1px solid #f5f5f5; color: #444; }
+        tr:hover td { background: #fafafa; }
+
+        .rate-amount {
+            font-weight: 700; color: #1a3a5c; font-size: 14px;
+        }
+        .status-active {
+            background: #d4edda; color: #155724;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+        }
+        .status-inactive {
+            background: #f8d7da; color: #721c24;
+            padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+        }
+
+        .btn {
+            padding: 5px 12px; border-radius: 6px; font-size: 12px;
+            cursor: pointer; border: none; text-decoration: none;
+            display: inline-block; font-weight: 600; margin-right: 4px;
+        }
+        .btn-warning  { background: #fd7e14; color: white; }
+        .btn-success  { background: #28a745; color: white; }
+        .btn-primary  { background: #1a3a5c; color: white; }
+        .btn-danger   { background: #dc3545; color: white; }
+        .btn:hover { opacity: 0.85; }
+
+        /* Form card */
+        .form-card {
+            background: white; border-radius: 12px;
+            padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-top: 4px solid #1a3a5c;
+        }
+        .form-card h3 {
+            font-size: 15px; color: #1a3a5c; font-weight: 700;
+            margin-bottom: 20px; padding-bottom: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block; font-size: 12px; font-weight: 600;
+            color: #555; text-transform: uppercase;
+            letter-spacing: 0.4px; margin-bottom: 6px;
+        }
+        .form-group input,
+        .form-group textarea {
+            width: 100%; padding: 10px 14px;
+            border: 1.5px solid #e2e8f0; border-radius: 8px;
+            font-size: 14px; font-family: 'Inter', sans-serif;
+            outline: none; transition: border-color 0.2s;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus { border-color: #1a3a5c; }
+        .form-group textarea { resize: vertical; }
+
+        .btn-full {
+            width: 100%; padding: 12px;
+            background: linear-gradient(135deg, #1a3a5c, #2e75b6);
+            color: white; border: none; border-radius: 8px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            font-family: 'Inter', sans-serif; margin-top: 4px;
+            transition: opacity 0.2s;
+        }
+        .btn-full:hover { opacity: 0.9; }
+
+        /* Edit modal */
+        .modal-overlay {
+            display: none; position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 999;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: white; border-radius: 12px;
+            width: 420px; padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        .modal h3 {
+            font-size: 16px; color: #1a3a5c; font-weight: 700;
+            margin-bottom: 20px; padding-bottom: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-actions .btn { flex: 1; text-align: center; padding: 10px; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>🏛️ KCCA Market Dues</h2>
+        <p>Revenue Collection System</p>
+    </div>
+    <nav>
+        <div class="nav-label">Main Menu</div>
+        <a href="/dashboard">📊 Dashboard</a>
+        <div class="nav-label">Administration</div>
+        <a href="/sellers">👥 Manage Sellers</a>
+        <a href="/pending">⏳ Pending Approvals</a>
+        <a href="/markets">🏪 Manage Markets</a>
+        <a href="/dues_rates" class="active">💰 Dues Rates</a>
+        <a href="/users">👤 Manage Users</a>
+        <a href="/reports">📈 Reports</a>
+    </nav>
+    <div class="sidebar-footer">KCCA &copy; 2026</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="topbar">
+        <h1>💰 Manage Dues Rates</h1>
+        <div class="user-info">
+            <div class="user-avatar">{{ session['full_name'][0] }}</div>
+            <span>{{ session['full_name'] }}</span>
+            <span class="role-badge">{{ session['role'] }}</span>
+            <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+    </div>
+
+    <div class="content">
+
+        {% if success %}
+        <div class="alert alert-success"> {{ success }}</div>
+        {% endif %}
+        {% if error %}
+        <div class="alert alert-danger"> {{ error }}</div>
+        {% endif %}
+
+        <div class="two-col">
+
+            <!-- RATES TABLE -->
+            <div class="section">
+                <div class="section-header">
+                    <h3>All Goods Categories & Rates</h3>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Daily Rate (UGX)</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in rates %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><strong>{{ r.category_name }}</strong></td>
+                            <td style="color:#888; font-size:12px;">{{ r.description or '—' }}</td>
+                            <td><span class="rate-amount">{{ "{:,.0f}".format(r.daily_rate) }}</span></td>
+                            <td>
+                                {% if r.is_active %}
+                                <span class="status-active">Active</span>
+                                {% else %}
+                                <span class="status-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-primary edit-btn"
+                                    data-id="{{ r.rate_id }}"
+                                    data-name="{{ r.category_name }}"
+                                    data-rate="{{ r.daily_rate }}"
+                                    data-desc="{{ r.description or '' }}">
+                                     Edit
+                                </button>
+                                {% if r.is_active %}
+                                <a href="/toggle_rate/{{ r.rate_id }}"
+                                   class="btn btn-warning"
+                                   onclick="return confirm('Deactivate {{ r.category_name }}?')">
+                                   Off
+                                </a>
+                                {% else %}
+                                <a href="/toggle_rate/{{ r.rate_id }}"
+                                   class="btn btn-success"
+                                   onclick="return confirm('Activate {{ r.category_name }}?')">
+                                   On
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ADD RATE FORM -->
+            <div class="form-card">
+                <h3>➕ Add New Category</h3>
+                <form method="POST" action="/dues_rates">
+                    <input type="hidden" name="action" value="add">
+                    <div class="form-group">
+                        <label>Category Name</label>
+                        <input type="text" name="category_name"
+                               placeholder="e.g. Charcoal & Firewood" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Daily Rate (UGX)</label>
+                        <input type="number" name="daily_rate"
+                               placeholder="e.g. 2500" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description (Optional)</label>
+                        <textarea name="description" rows="2"
+                                  placeholder="e.g. Charcoal, firewood, kerosene"></textarea>
+                    </div>
+                    <button type="submit" class="btn-full">Add Category</button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal">
+        <h3>Edit Dues Rate</h3>
+        <form method="POST" action="/dues_rates">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="rate_id" id="edit_rate_id">
+            <div class="form-group">
+                <label>Category Name</label>
+                <input type="text" name="category_name" id="edit_category_name" required>
+            </div>
+            <div class="form-group">
+                <label>Daily Rate (UGX)</label>
+                <input type="number" name="daily_rate" id="edit_daily_rate" required>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" id="edit_description" rows="2"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-success">Save Changes</button>
+                <button type="button" class="btn btn-danger" onclick="closeEdit()">✖ Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        openEdit(
+            this.dataset.id,
+            this.dataset.name,
+            this.dataset.rate,
+            this.dataset.desc
+        );
+    });
+});
+
+function openEdit(id, name, rate, desc) {
+    document.getElementById('edit_rate_id').value       = id;
+    document.getElementById('edit_category_name').value = name;
+    document.getElementById('edit_daily_rate').value    = rate;
+    document.getElementById('edit_description').value   = desc;
+    document.getElementById('editModal').classList.add('show');
+}
+function closeEdit() {
+    document.getElementById('editModal').classList.remove('show');
+}
+document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeEdit();
+});
+</script>
+
+</body>
+</html>
