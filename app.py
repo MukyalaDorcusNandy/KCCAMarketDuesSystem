@@ -61,13 +61,106 @@ def dashboard():
     cursor.execute("SELECT COUNT(*) FROM payments WHERE payment_date = CAST(GETDATE() AS DATE)")
     payments_today = cursor.fetchone()[0]
 
+    # Recent 5 payments (Admin)
+    cursor.execute("""
+        SELECT TOP 5 s.full_name AS seller_name, s.stall_number,
+               p.amount_paid, p.payment_status, p.payment_time,
+               u.full_name AS collected_by
+        FROM payments p
+        JOIN sellers s ON p.seller_id = s.seller_id
+        JOIN users   u ON p.collected_by = u.user_id
+        WHERE p.payment_date = CAST(GETDATE() AS DATE)
+        ORDER BY p.created_at DESC
+    """)
+    recent_payments = cursor.fetchall()
+
+    # Top collector today (Admin)
+    cursor.execute("""
+        SELECT TOP 1 u.full_name, SUM(p.amount_paid) AS total
+        FROM payments p
+        JOIN users u ON p.collected_by = u.user_id
+        WHERE p.payment_date = CAST(GETDATE() AS DATE)
+        GROUP BY u.full_name
+        ORDER BY total DESC
+    """)
+    top_collector = cursor.fetchone()
+
+    # Tax Collector: their collections today
+    cursor.execute("""
+        SELECT ISNULL(SUM(amount_paid), 0), COUNT(*)
+        FROM payments
+        WHERE payment_date = CAST(GETDATE() AS DATE)
+        AND collected_by = ?
+    """, (session['user_id'],))
+    row = cursor.fetchone()
+    my_today_total = row[0]
+    my_today_count = row[1]
+
+    # Tax Collector: last seller served
+    cursor.execute("""
+        SELECT TOP 1 s.full_name, s.stall_number, p.amount_paid, p.payment_time
+        FROM payments p
+        JOIN sellers s ON p.seller_id = s.seller_id
+        WHERE p.collected_by = ?
+        ORDER BY p.created_at DESC
+    """, (session['user_id'],))
+    last_seller = cursor.fetchone()
+
+    # Last 7 days collections (for bar chart)
+    cursor.execute("""
+        SELECT CAST(payment_date AS NVARCHAR), ISNULL(SUM(amount_paid), 0)
+        FROM payments
+        WHERE payment_date >= CAST(DATEADD(DAY, -6, GETDATE()) AS DATE)
+        GROUP BY CAST(payment_date AS NVARCHAR)
+        ORDER BY CAST(payment_date AS NVARCHAR)
+    """)
+    chart_rows = cursor.fetchall()
+    chart_labels = [r[0] for r in chart_rows]
+    chart_values = [float(r[1]) for r in chart_rows]
+
+    # Collections by market (for pie chart)
+    cursor.execute("""
+        SELECT ISNULL(s.market_zone, 'Unknown'), ISNULL(SUM(p.amount_paid), 0)
+        FROM payments p
+        JOIN sellers s ON p.seller_id = s.seller_id
+        WHERE p.payment_date >= CAST(DATEADD(DAY, -30, GETDATE()) AS DATE)
+        GROUP BY s.market_zone
+    """)
+    market_rows   = cursor.fetchall()
+    market_labels = [r[0] for r in market_rows]
+    market_values = [float(r[1]) for r in market_rows]
+
+    # Tax Collector: last 7 days personal collections
+    cursor.execute("""
+        SELECT CAST(payment_date AS NVARCHAR), ISNULL(SUM(amount_paid), 0)
+        FROM payments
+        WHERE collected_by = ?
+        AND payment_date >= CAST(DATEADD(DAY, -6, GETDATE()) AS DATE)
+        GROUP BY CAST(payment_date AS NVARCHAR)
+        ORDER BY CAST(payment_date AS NVARCHAR)
+    """, (session['user_id'],))
+    my_chart_rows   = cursor.fetchall()
+    my_chart_labels = [r[0] for r in my_chart_rows]
+    my_chart_values = [float(r[1]) for r in my_chart_rows]
+
     conn.close()
 
     return render_template('dashboard.html',
         total_sellers=total_sellers,
         total_today=total_today,
         pending=pending,
-        payments_today=payments_today
+        payments_today=payments_today,
+        recent_payments=recent_payments,
+        top_collector=top_collector,
+        my_today_total=my_today_total,
+        my_today_count=my_today_count,
+        last_seller=last_seller,
+        chart_labels=chart_labels,
+        chart_values=chart_values,
+        market_labels=market_labels,
+        market_values=market_values,
+        my_chart_labels=my_chart_labels,
+        my_chart_values=my_chart_values
     )
 
 
@@ -665,6 +758,12 @@ def reports():
 
     filtered_total = sum(p.amount_paid for p in payments)
 
+    # Build chart data from payments
+    chart_data = [
+        {'date': str(p.payment_date), 'amount': float(p.amount_paid), 'market': p.market_zone or 'Unknown'}
+        for p in payments
+    ]
+
     return render_template('reports.html',
         payments=payments,
         today_total=today_total,
@@ -673,7 +772,8 @@ def reports():
         month_count=month_count,
         filtered_total=filtered_total,
         from_date=from_date,
-        to_date=to_date
+        to_date=to_date,
+        chart_data=chart_data
     )
 
 

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>KCCA | Reports</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, sans-serif; background: #f0f2f5; display: flex; }
@@ -147,6 +148,20 @@
             text-align: center; padding: 40px; color: #aaa;
         }
         .empty-state h3 { margin-bottom: 8px; font-size: 16px; }
+
+        .charts-row {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 20px; margin-bottom: 20px;
+        }
+        .chart-box {
+            background: white; border-radius: 10px;
+            padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .chart-box h3 {
+            font-size: 14px; color: #1a3a5c; font-weight: 700;
+            margin-bottom: 16px; padding-bottom: 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
     </style>
 </head>
 <body>
@@ -154,7 +169,8 @@
 <!-- SIDEBAR -->
 <div class="sidebar">
     <div class="sidebar-header">
-        <h2>🏛️ KCCA Market Dues</h2>
+        <img src="/static/Logo.png" alt="KCCA Logo" style="height:48px; object-fit:contain; margin-bottom:6px; display:block; margin-left:auto; margin-right:auto;">
+<h2>KCCA Market Dues</h2>
         <p>Revenue Collection System</p>
     </div>
     <nav>
@@ -223,6 +239,20 @@
             </form>
         </div>
 
+        <!-- CHARTS -->
+        {% if payments %}
+        <div class="charts-row">
+            <div class="chart-box">
+                <h3>Collections by Date</h3>
+                <canvas id="barChart" height="160"></canvas>
+            </div>
+            <div class="chart-box">
+                <h3>Collections by Market</h3>
+                <canvas id="doughnutChart" height="160"></canvas>
+            </div>
+        </div>
+        {% endif %}
+
         <!-- PAYMENTS TABLE -->
         <div class="section">
             <div class="section-header">
@@ -290,6 +320,68 @@
 
     </div>
 </div>
+
+<script>
+{% if payments %}
+const chartData = {{ chart_data | tojson }};
+
+// Bar chart — group by date
+const dateMap = {};
+chartData.forEach(row => {
+    dateMap[row.date] = (dateMap[row.date] || 0) + row.amount;
+});
+const barLabels = Object.keys(dateMap);
+const barValues = Object.values(dateMap);
+
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: barLabels,
+        datasets: [{
+            label: 'UGX Collected',
+            data: barValues,
+            backgroundColor: 'rgba(46,117,182,0.75)',
+            borderColor: '#1a3a5c',
+            borderWidth: 1, borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, ticks: { font: { size: 11 } } },
+            x: { ticks: { font: { size: 11 } } }
+        }
+    }
+});
+
+// Doughnut chart — group by market
+const mktMap = {};
+chartData.forEach(row => {
+    mktMap[row.market] = (mktMap[row.market] || 0) + row.amount;
+});
+const dLabels = Object.keys(mktMap);
+const dValues = Object.values(mktMap);
+
+new Chart(document.getElementById('doughnutChart'), {
+    type: 'doughnut',
+    data: {
+        labels: dLabels,
+        datasets: [{
+            data: dValues,
+            backgroundColor: ['#2e75b6','#28a745','#fd7e14','#dc3545','#6f42c1','#20c997'],
+            borderWidth: 2, borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 10 } }
+        }
+    }
+});
+{% endif %}
+</script>
 
 </body>
 </html>
